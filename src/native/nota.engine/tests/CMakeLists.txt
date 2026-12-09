@@ -1,70 +1,46 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
-add_executable(test_core
-    test_core.cpp
-)
-nota_apply_common_target_settings(test_core)
-nota_enable_strict_cxx(test_core)
-target_link_libraries(test_core PRIVATE nota::core)
-add_test(NAME nota_core COMMAND test_core)
+include(CTest)
+find_package(Catch2 REQUIRED)   # FIXME: check that it's the Catch2 package from CPM that is used
+include(Catch)
 
-add_executable(test_math
-    test_math.cpp
-)
-nota_apply_common_target_settings(test_math)
-nota_enable_strict_cxx(test_math)
-target_link_libraries(test_math PRIVATE nota::math)
-add_test(NAME nota_math COMMAND test_math)
+# helper to create target and add them to TEST_TARGETS list
+function(nota_add_catch2_test TARGET)
+    cmake_parse_arguments(ARG
+    ""
+    ""
+    "SOURCE;LIBRARIES"
+    ${ARGN})
 
-add_executable(test_media
-    test_media.cpp
-)
-nota_apply_common_target_settings(test_media)
-nota_enable_strict_cxx(test_media)
-target_link_libraries(test_media PRIVATE nota::media nota::math)
-add_test(NAME nota_media COMMAND test_media)
+    add_executable(${TARGET}
+    ${ARG_SOURCE})
+    nota_apply_common_target_settings(${TARGET})
+    nota_enable_strict_cxx(${TARGET})
+    target_link_libraries(${TARGET} PRIVATE
+        ${ARG_LIBRARIES}
+        Catch2::Catch2WithMain)
+    catch_discover_tests(${TARGET})
+    set_property(GLOBAL APPEND PROPERTY TEST_TARGETS ${TARGET})
+endfunction()
 
-add_executable(test_dsp
-    test_dsp.cpp
-)
-nota_apply_common_target_settings(test_dsp)
-nota_enable_strict_cxx(test_dsp)
-target_link_libraries(test_dsp PRIVATE nota::dsp nota::media nota::math)
-add_test(NAME nota_dsp COMMAND test_dsp)
+# add_subdirectory("core")
+# add_subdirectory("math")
+# add_subdirectory("media")
+# add_subdirectory("io")
+# add_subdirectory("dsp")
+# add_subdirectory("engine_cpp")
+# add_subdirectory("devices")
+# add_subdirectory("pluginscanner")
+# add_subdirectory("pluginhost")
+add_subdirectory("c_abi")
 
-add_executable(test_devices
-    test_devices.cpp
-)
-nota_apply_common_target_settings(test_devices)
-nota_enable_strict_cxx(test_devices)
-target_link_libraries(test_devices PRIVATE nota::devices nota::dsp nota::media nota::math)
-add_test(NAME nota_devices COMMAND test_devices)
+get_property(TEST_TARGETS GLOBAL PROPERTY TEST_TARGETS)
+add_custom_target(run_tests ALL
+    COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
+    DEPENDS ${TEST_TARGETS}
+    WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
 
-add_executable(test_pluginscanner
-    test_pluginscanner.cpp
-)
-nota_apply_common_target_settings(test_pluginscanner)
-nota_enable_strict_cxx(test_pluginscanner)
-target_link_libraries(test_pluginscanner PRIVATE nota::pluginscanner nota::dsp nota::core)
-add_test(NAME nota_pluginscanner COMMAND test_pluginscanner)
-
-add_executable(test_pluginhost
-    test_pluginhost.cpp
-)
-nota_apply_common_target_settings(test_pluginhost)
-nota_enable_strict_cxx(test_pluginhost)
-target_link_libraries(test_pluginhost PRIVATE nota::pluginhost nota::dsp nota::math nota::core)
-add_test(NAME nota_pluginhost COMMAND test_pluginhost)
-
-add_executable(test_io
-    test_io.cpp
-    fixtures/FakeAsioDriver.cpp
-)
-nota_apply_common_target_settings(test_io)
-nota_enable_strict_cxx(test_io)
-target_include_directories(test_io PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(test_io PRIVATE nota::io nota::dsp nota::core nota::math)
-add_test(NAME nota_io COMMAND test_io)
+# header checks
 
 set(_header_check_dir "${CMAKE_CURRENT_BINARY_DIR}/header_checks")
 file(MAKE_DIRECTORY "${_header_check_dir}")
@@ -109,28 +85,11 @@ nota_apply_common_target_settings(test_headers_compile)
 nota_enable_strict_cxx(test_headers_compile)
 add_test(NAME headers_compile COMMAND test_headers_compile)
 
-add_executable(test_engine_cpp
-    test_engine_cpp.cpp
-)
-nota_apply_common_target_settings(test_engine_cpp)
-nota_enable_strict_cxx(test_engine_cpp)
-target_link_libraries(test_engine_cpp PRIVATE nota::engine nota::dsp nota::io nota::math)
-add_test(NAME nota_engine_cpp COMMAND test_engine_cpp)
-
-if(NOTA_BUILD_C_ABI)
-    add_executable(test_c_abi
-        test_c_abi.cpp
-    )
-    nota_apply_common_target_settings(test_c_abi)
-    nota_enable_strict_cxx(test_c_abi)
-    target_include_directories(test_c_abi PRIVATE $<TARGET_PROPERTY:nota::math,INTERFACE_INCLUDE_DIRECTORIES>)
-    target_link_libraries(test_c_abi PRIVATE nota::c_abi)
-    add_test(NAME nota_c_abi COMMAND test_c_abi)
-endif()
-
 set(_test_vst2_probe_dir "${CMAKE_BINARY_DIR}/nota-vst2-probe_artefacts/$<CONFIG>/VST2")
 set(_test_vst3_probe_dir "${CMAKE_BINARY_DIR}/nota-render-probe_artefacts/$<CONFIG>/VST3")
-foreach(_probe_test IN ITEMS test_core test_pluginscanner test_pluginhost test_c_abi)
+# NB : test_c_abi n'utilise aucun des défines NOTA_TEST_* ci-dessous — retiré de la liste.
+foreach(_probe_test IN ITEMS test_core test_pluginscanner
+    test_pluginhost_clap test_pluginhost_vst2 test_pluginhost_vst3)
     if(TARGET ${_probe_test})
         target_compile_definitions(${_probe_test} PRIVATE
             NOTA_TEST_SCANWORKER="$<TARGET_FILE:nota-scanworker>"

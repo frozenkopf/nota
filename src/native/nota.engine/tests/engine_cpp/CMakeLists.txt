@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+
+nota_add_catch2_test(test_engine_cpp
+    SOURCE
+        test_engine_cpp.cpp
+    LIBRARIES
+        nota::engine
+        nota::dsp
+        nota::io
+        nota::math)
+nota_add_catch2_test(test_engine_devices
+    SOURCE
+        test_engine_devices.cpp
+    LIBRARIES
+        nota::engine
+        nota::dsp
+        nota::io
+        nota::math)
+nota_add_catch2_test(test_engine_racks
+    SOURCE
+        test_engine_racks.cpp
+    LIBRARIES
+        nota::engine
+        nota::dsp
+        nota::io
+        nota::math)
+nota_add_catch2_test(test_engine_handles
+    SOURCE
+        test_engine_handles.cpp
+    LIBRARIES
+        nota::engine
+        nota::dsp
+        nota::io
+        nota::math)
+nota_add_catch2_test(test_engine_preview
+    SOURCE
+        test_engine_preview.cpp
+    LIBRARIES
+        nota::engine
+        nota::dsp
+        nota::io
+        nota::math)
+nota_add_catch2_test(test_engine_history
+    SOURCE
+        test_engine_history.cpp
+    LIBRARIES
+        nota::engine
+        nota::dsp
+        nota::io
+        nota::math)
+nota_add_catch2_test(test_engine_io
+    SOURCE
+        test_engine_io.cpp
+    LIBRARIES
+        nota::engine
+        nota::dsp
+        nota::io
+        nota::math)
+nota_add_catch2_test(test_engine_automation
+    SOURCE
+        test_engine_automation.cpp
+    LIBRARIES
+        nota::engine
+        nota::dsp
+        nota::io
+        nota::math)
+nota_add_catch2_test(test_engine_modulation
+    SOURCE
+        test_engine_modulation.cpp
+    LIBRARIES
+        nota::engine
+        nota::dsp
+        nota::io
+        nota::math)
+nota_add_catch2_test(test_engine_session
+    SOURCE
+        test_engine_session.cpp
+    LIBRARIES
+        nota::engine
+        nota::dsp
+        nota::io
+        nota::math)
+nota_add_catch2_test(test_engine_tracks
+    SOURCE
+        test_engine_tracks.cpp
+    LIBRARIES
+        nota::engine
+        nota::dsp
+        nota::io
+        nota::math)
+nota_add_catch2_test(test_engine_clips
+    SOURCE
+        test_engine_clips.cpp
+    LIBRARIES
+        nota::engine
+        nota::dsp
+        nota::io
+        nota::math)
+nota_add_catch2_test(test_engine_transport_cpp
+    SOURCE
+        test_engine_transport.cpp
+    LIBRARIES
+        nota::engine
+        nota::dsp
+        nota::io
+        nota::math)
+
+
