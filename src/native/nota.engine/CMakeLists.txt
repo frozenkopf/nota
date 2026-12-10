@@ -126,6 +126,5 @@ endif()
 
 enable_testing()
 if(NOTA_BUILD_TESTS)
-    # add_subdirectory(tests)   # FIXME: reuse tests after testing tests-catch2
-    add_subdirectory(tests-catch2)
+    add_subdirectory(tests)
 endif()
