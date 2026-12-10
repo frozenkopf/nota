@@ -108,8 +108,6 @@ CPMAddPackage(
     DOWNLOAD_ONLY YES
 )
 
-# if(BUILD_TESTING) FIXME: to uncomment after testing the... tests
-
 CPMAddPackage(
         NAME Catch2
         VERSION 3.16.1
@@ -117,5 +115,3 @@ CPMAddPackage(
         URL_HASH "SHA256=d16bd1b8b2364918bd472cb216394acb93bde6784890df0d91bccfb3f28d777d"
         DOWNLOAD_ONLY YES
     )
-
-# endif()
