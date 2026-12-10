@@ -15,38 +15,45 @@
 #include <string>
 #include <vector>
 
-namespace {
+namespace
+{
 
 int gFailures = 0;
 
-void expect(bool cond, const char* msg) {
+void expect(bool cond, const char *msg)
+{
     if (!cond) {
         std::fprintf(stderr, "FAIL: %s\n", msg);
         ++gFailures;
     }
 }
 
-double bufferRms(const std::vector<float>& buf) {
-    if (buf.empty()) return 0.0;
+double bufferRms(const std::vector<float> &buf)
+{
+    if (buf.empty())
+        return 0.0;
     double sum = 0.0;
-    for (float s : buf) sum += static_cast<double>(s) * static_cast<double>(s);
+    for (float s : buf)
+        sum += static_cast<double>(s) * static_cast<double>(s);
     return std::sqrt(sum / static_cast<double>(buf.size()));
 }
 
-void testLifecycleTransportAndSelftests() {
+void testLifecycleTransportAndSelftests()
+{
     expect(nota_engine_version() != nullptr && std::strlen(nota_engine_version()) > 0, "nota_engine_version non-empty");
     expect(nota_asio_selftest() == 1, "nota_asio_selftest passes");
 
-    NotaEngine* eng = nota_engine_create();
+    NotaEngine *eng = nota_engine_create();
     expect(eng != nullptr, "nota_engine_create returns handle");
-    if (!eng) return;
+    if (!eng)
+        return;
 
     expect(nota_engine_preset_tag_selftest(eng) == 1, "nota_engine_preset_tag_selftest passes");
 
     expect(nota_transport_set_bpm(eng, 128.0) == NOTA_OK, "nota_transport_set_bpm succeeds");
     std::vector<float> tmp(512, 0.0f);
     expect(nota_engine_render_offline_at(eng, tmp.data(), 256, 48000.0) == NOTA_OK,
-        "nota_engine_render_offline_at drains commands");
+           "nota_engine_render_offline_at drains commands");
     expect(std::fabs(nota_transport_bpm(eng) - 128.0) < 1e-6, "nota_transport_bpm reflects 128");
     expect(std::fabs(nota_tempo_bpm_at(eng, 0.0) - 128.0) < 1e-6, "nota_tempo_bpm_at reflects 128");
 
@@ -70,10 +77,12 @@ void testLifecycleTransportAndSelftests() {
     nota_engine_destroy(eng);
 }
 
-void testRenderPresetSurfacesAndAurora() {
-    NotaEngine* eng = nota_engine_create();
+void testRenderPresetSurfacesAndAurora()
+{
+    NotaEngine *eng = nota_engine_create();
     expect(eng != nullptr, "nota_engine_create for render/devices test");
-    if (!eng) return;
+    if (!eng)
+        return;
 
     const int32_t voltTrack = nota_engine_add_volt_synth_track(eng);
     expect(voltTrack > 0, "nota_engine_add_volt_synth_track creates track");
@@ -99,7 +108,7 @@ void testRenderPresetSurfacesAndAurora() {
     // Non-Aurora track must return 0 for aurora_table_info.
     NotaAuroraTableInfo nonAuroraInfo{};
     expect(nota_track_aurora_table_info(eng, voltTrack, 0, &nonAuroraInfo) == 0,
-        "non-Aurora track returns 0 from nota_track_aurora_table_info");
+           "non-Aurora track returns 0 from nota_track_aurora_table_info");
 
     // Aurora track: build single-frame wavetable, install, inspect info & state sizing.
     const int32_t auroraTrack = nota_engine_add_wavetable_synth_track(eng);
@@ -108,17 +117,17 @@ void testRenderPresetSurfacesAndAurora() {
     std::vector<float> frame(2048, 0.0f);
     for (size_t i = 0; i < frame.size(); ++i)
         frame[i] = std::sin(static_cast<float>(i) * nota::math::tau<float> / 2048.0f) * 0.5f;
-    NotaAuroraTable* table = nullptr;
+    NotaAuroraTable *table = nullptr;
     expect(nota_aurora_table_from_frames(frame.data(), 1, "Sine", 1, &table) == NOTA_AURORA_OK && table != nullptr,
-        "nota_aurora_table_from_frames builds single-cycle table");
+           "nota_aurora_table_from_frames builds single-cycle table");
     if (table) {
         expect(nota_track_aurora_set_table(eng, auroraTrack, 0, table, 0) == 1,
-            "nota_track_aurora_set_table installs into osc 0");
+               "nota_track_aurora_set_table installs into osc 0");
         nota_aurora_table_free(table);
     }
     NotaAuroraTableInfo auroraInfo{};
     expect(nota_track_aurora_table_info(eng, auroraTrack, 0, &auroraInfo) == 1 && auroraInfo.frames == 1,
-        "nota_track_aurora_table_info reports 1 frame");
+           "nota_track_aurora_table_info reports 1 frame");
     const int32_t stateBytes = nota_track_aurora_state(eng, auroraTrack, 1, nullptr, 0);
     expect(stateBytes > 0, "nota_track_aurora_state reports positive byte size");
     std::vector<uint8_t> smallBuf(static_cast<size_t>(stateBytes > 1 ? stateBytes - 1 : 0), 0xAAu);
@@ -126,28 +135,28 @@ void testRenderPresetSurfacesAndAurora() {
         expect(nota_track_aurora_state(eng, auroraTrack, 1, smallBuf.data(), static_cast<int32_t>(smallBuf.size())) ==
                        stateBytes &&
                    smallBuf[0] == 0xAAu,
-            "nota_track_aurora_state skips copy when cap < size");
+               "nota_track_aurora_state skips copy when cap < size");
     }
     std::vector<uint8_t> fullBuf(static_cast<size_t>(stateBytes), 0u);
     expect(nota_track_aurora_state(eng, auroraTrack, 1, fullBuf.data(), stateBytes) == stateBytes,
-        "nota_track_aurora_state writes full state when cap >= size");
+           "nota_track_aurora_state writes full state when cap >= size");
 
     // Sequence a note and render offline; verify non-silent audio and track/master meters.
     const int32_t clip = nota_track_add_midi_clip(eng, voltTrack, 0.0, 4.0);
     expect(clip >= 0, "nota_track_add_midi_clip creates clip");
-    const NotaNoteData note{60, 0.0, 2.0, 0.9f, 0, 0};
+    const NotaNoteData note{60, 0.0, 2.0, 0.9f, 0, 0, 0};
     expect(nota_clip_set_notes(eng, voltTrack, clip, &note, 1) == NOTA_OK, "nota_clip_set_notes sets note");
 
     expect(nota_transport_seek(eng, 0.0) == NOTA_OK, "nota_transport_seek succeeds");
     expect(nota_transport_play(eng) == NOTA_OK, "nota_transport_play succeeds");
     std::vector<float> audio(2 * 4096, 0.0f);
     expect(nota_engine_render_offline_at(eng, audio.data(), 4096, 48000.0) == NOTA_OK,
-        "nota_engine_render_offline_at renders audio");
+           "nota_engine_render_offline_at renders audio");
     expect(bufferRms(audio) > 1e-4, "rendered C ABI synth clip produces non-zero audio");
 
     NotaMeter masterMeter{};
     expect(nota_engine_master_meter(eng, &masterMeter) == NOTA_OK && masterMeter.peak_l > 0.0f,
-        "nota_engine_master_meter reflects signal");
+           "nota_engine_master_meter reflects signal");
     NotaTrackMeterEntry entries[8]{};
     const int32_t meterCount = nota_engine_read_track_meters(eng, entries, 8);
     expect(meterCount >= 2, "nota_engine_read_track_meters returns active tracks");
@@ -158,10 +167,12 @@ void testRenderPresetSurfacesAndAurora() {
     nota_engine_destroy(eng);
 }
 
-void testAuditionRig() {
-    NotaAudition* rig = nota_audition_create(48000.0);
+void testAuditionRig()
+{
+    NotaAudition *rig = nota_audition_create(48000.0);
     expect(rig != nullptr, "nota_audition_create returns rig");
-    if (!rig) return;
+    if (!rig)
+        return;
     expect(nota_audition_set_instrument(rig, 6) == 1, "nota_audition_set_instrument accepts Volt");
     const NotaAuditionNote note{0.0, 0.25, 60, 0.8f};
     const int64_t rendered = nota_audition_render(rig, &note, 1, 120.0, 0.5, 0.25, 0);
@@ -171,7 +182,8 @@ void testAuditionRig() {
     nota_audition_destroy(rig);
 }
 
-void testPluginFormatsAndPerFormatScanPaths() {
+void testPluginFormatsAndPerFormatScanPaths()
+{
     const auto tmp = std::filesystem::temp_directory_path() / "nota_c_abi_plugin_formats_test";
     std::filesystem::remove_all(tmp);
     std::filesystem::create_directories(tmp);
@@ -182,7 +194,7 @@ void testPluginFormatsAndPerFormatScanPaths() {
     bool sawVst3 = false;
     bool sawVst2 = false;
     for (int32_t i = 0; i < fmtCount; ++i) {
-        const char* id = nota_pluginhost_format_id(i);
+        const char *id = nota_pluginhost_format_id(i);
         expect(id != nullptr, "nota_pluginhost_format_id non-null");
         if (id != nullptr) {
             const std::string s(id);
@@ -209,25 +221,28 @@ void testPluginFormatsAndPerFormatScanPaths() {
     expect(nota_pluginhost_scan_path_count_for("VST2") == vst2Before + 1, "VST2 scan path count incremented");
     expect(nota_pluginhost_scan_path_count_for("VST3") == vst3Before, "VST3 scan path count isolated from VST2");
     expect(nota_pluginhost_add_scan_path_for("CLAP", extraVst2.c_str()) == NOTA_ERR_INVALID_ARG,
-        "unregistered format returns INVALID_ARG");
+           "unregistered format returns INVALID_ARG");
 
     std::filesystem::remove_all(tmp);
 }
 
-void testDeviceParamFlags() {
-    NotaEngine* eng = nota_engine_create();
+void testDeviceParamFlags()
+{
+    NotaEngine *eng = nota_engine_create();
     expect(eng != nullptr, "nota_engine_create for param flags test");
-    if (!eng) return;
+    if (!eng)
+        return;
 
     const int32_t t = nota_engine_add_audio_track(eng);
     const int32_t eq = nota_track_add_builtin_device(eng, t, 0);     // EQ-8
     const int32_t color = nota_track_add_builtin_device(eng, t, 27); // Color
     expect(t > 0 && eq >= 0 && color >= 0, "add EQ-8 and Color tracks/devices");
 
-    auto findParam = [&](int32_t dev, const char* target) -> int32_t {
+    auto findParam = [&](int32_t dev, const char *target) -> int32_t {
         const int32_t n = nota_device_param_count(eng, t, dev);
         for (int32_t i = 0; i < n; ++i)
-            if (std::strcmp(nota_device_param_name(eng, t, dev, i), target) == 0) return i;
+            if (std::strcmp(nota_device_param_name(eng, t, dev, i), target) == 0)
+                return i;
         return -1;
     };
 
@@ -239,28 +254,28 @@ void testDeviceParamFlags() {
     expect(nota_device_param_flags(eng, t, eq, eqView) == NOTA_PARAM_EDITOR_VIEW, "C ABI EQ View flag");
     expect(nota_device_param_flags(eng, t, eq, eqLabels) == NOTA_PARAM_DISPLAY_STATE, "C ABI EQ Labels flag");
     expect(nota_device_param_flags(eng, t, eq, eqSolo) == (NOTA_PARAM_DISPLAY_STATE | NOTA_PARAM_NO_PRESET),
-        "C ABI EQ Solo Band flag");
+           "C ABI EQ Solo Band flag");
     expect(nota_device_param_flags(eng, t, eq, eqCollision) == NOTA_PARAM_DISPLAY_STATE, "C ABI EQ Collision flag");
     expect(nota_device_param_flags(eng, t, eq, findParam(eq, "Phase Mode")) == NOTA_PARAM_CONFIG,
-        "C ABI EQ Phase Mode config flag");
+           "C ABI EQ Phase Mode config flag");
     expect(nota_device_param_flags(eng, t, eq, findParam(eq, "Linear Quality")) == NOTA_PARAM_CONFIG,
-        "C ABI EQ Linear Quality config flag");
+           "C ABI EQ Linear Quality config flag");
     expect(nota_device_param_flags(eng, t, eq, eqOut) == NOTA_PARAM_SOUND, "C ABI EQ Output flag");
     expect(nota_builtin_device_param_flags(eng, 0, eqLabels) == NOTA_PARAM_DISPLAY_STATE,
-        "C ABI builtin EQ Labels flag matches instance");
+           "C ABI builtin EQ Labels flag matches instance");
 
     nota_track_device_set_preset_tag(eng, t, 0, eq, "eq.test", "EQ Test", nullptr, 0);
     nota_device_set_param(eng, t, eq, eqLabels, 0.0f);
     nota_device_set_param(eng, t, eq, eqCollision, 1.0f);
     nota_device_set_param(eng, t, eq, eqSolo, 1.0f);
     expect(nota_track_device_preset_modified(eng, t, 0, eq) == 0,
-        "display state params (Labels/Collision/Solo Band) do not mark preset dirty");
+           "display state params (Labels/Collision/Solo Band) do not mark preset dirty");
 
     const int32_t colFft = findParam(color, "FFT size");
     const int32_t colGate = findParam(color, "Gate");
     const int32_t colPre = findParam(color, "Pre enabled");
     expect(nota_device_param_flags(eng, t, color, colFft) == (NOTA_PARAM_CONFIG | NOTA_PARAM_NO_PRESET),
-        "C ABI Color FFT size flag");
+           "C ABI Color FFT size flag");
     expect(nota_device_param_flags(eng, t, color, colGate) == NOTA_PARAM_CONFIG, "C ABI Color Gate flag");
     expect(nota_builtin_device_param_flags(eng, 27, colPre) == NOTA_PARAM_CONFIG, "C ABI Color Pre enabled flag");
 
@@ -269,7 +284,8 @@ void testDeviceParamFlags() {
 
 } // namespace
 
-int main() {
+int main()
+{
     testLifecycleTransportAndSelftests();
     testRenderPresetSurfacesAndAurora();
     testAuditionRig();
